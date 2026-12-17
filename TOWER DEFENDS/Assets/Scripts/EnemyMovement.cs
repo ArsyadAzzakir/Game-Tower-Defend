@@ -10,8 +10,15 @@ public class EnemyMovement : MonoBehaviour
 
     [Header("Attributes")]
     [SerializeField] private float moveSpeed = 2f;
-    public int attackDamage = 100; 
+    public int attackDamage = 100; // Damage ke Knight
+    public int baseDamage = 1;     // Damage ke Markas 
     public float attackCooldown = 1.5f; 
+
+    [Header("Scaling Kecepatan per Wave")]
+    [Tooltip("Kenaikan kecepatan tiap wave (0.03 = +3% per wave)")]
+    [SerializeField] private float speedBonusPerWave = 0.03f;
+    [Tooltip("Batas maksimal kecepatan (1.5 = maksimal +50% dari speed awal)")]
+    [SerializeField] private float maxSpeedMultiplier = 1.5f;
 
     private Transform target;
     private int pathIndex = 0;
@@ -44,7 +51,12 @@ public class EnemyMovement : MonoBehaviour
                 
                 if (pathIndex == LevelManager.main.path.Length)
                 {
-                    GameManager.main.BaseTakeDamage(1);
+                    // Hanya berikan damage jika baseDamage lebih dari 0
+                    if (baseDamage > 0)
+                    {
+                        GameManager.main.BaseTakeDamage(baseDamage);
+                    }
+                    
                     EnemySpawner.OnEnemyDestroy.Invoke();
                     Destroy(gameObject);
                     return;
@@ -63,13 +75,15 @@ public class EnemyMovement : MonoBehaviour
 
         Vector2 direction = (target.position - transform.position).normalized;
 
+        // 1. Sensor sekarang mendeteksi Knight tanpa peduli nilai attackDamage musuh
         Collider2D hitDefender = Physics2D.OverlapCircle(transform.position, stopDistance, defenderLayer);
 
         if (hitDefender != null)
         {
-            currentSpeed = 0f; 
+            currentSpeed = 0f; // Domba (dan musuh lain) akan berhenti di sini
 
-            if (Time.time >= lastAttackTime + attackCooldown)
+            // 2. Hanya jalankan animasi memukul dan damage jika musuh punya attackDamage > 0
+            if (attackDamage > 0 && Time.time >= lastAttackTime + attackCooldown)
             {
                 if (anim != null) anim.SetTrigger("Attack"); 
                 
@@ -88,13 +102,15 @@ public class EnemyMovement : MonoBehaviour
 
         rb.linearVelocity = direction * currentSpeed;
 
+        float absoluteX = Mathf.Abs(transform.localScale.x);
+        
         if (direction.x > 0)
         {
-            transform.localScale = new Vector3(1, 1, 1);
+            transform.localScale = new Vector3(absoluteX, transform.localScale.y, transform.localScale.z);
         }
         else if (direction.x < 0)
         {
-            transform.localScale = new Vector3(-1, 1, 1);
+            transform.localScale = new Vector3(-absoluteX, transform.localScale.y, transform.localScale.z);
         }
     }
 
@@ -104,18 +120,32 @@ public class EnemyMovement : MonoBehaviour
         Gizmos.DrawWireSphere(transform.position, stopDistance);
     }
 
-    // === FUNGSI BARU UNTUK EFEK SLOW DARI MONK ===
+    public void BoostSpeed(int waveNumber)
+    {
+        float multiplier = 1f + ((waveNumber - 1) * speedBonusPerWave);
+        multiplier = Mathf.Min(multiplier, maxSpeedMultiplier);
+        MultiplySpeed(multiplier);
+    }
+
     public void ApplySlowEffect(float slowMultiplier)
     {
         originalSpeed = moveSpeed * slowMultiplier;
-        // Jika musuh sedang jalan (tidak dihadang Knight), langsung lambatkan!
         if (currentSpeed > 0f) currentSpeed = originalSpeed; 
     }
 
     public void RemoveSlowEffect()
     {
         originalSpeed = moveSpeed;
-        // Kembalikan ke kecepatan jalan normal
         if (currentSpeed > 0f) currentSpeed = originalSpeed; 
+    }
+
+    public void MultiplySpeed(float multiplier)
+    {
+        moveSpeed *= multiplier;
+        originalSpeed = moveSpeed;
+        if (currentSpeed > 0f)
+        {
+            currentSpeed = originalSpeed;
+        }
     }
 }

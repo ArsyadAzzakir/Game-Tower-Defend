@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 1725913857003605752}
   - component: {fileID: 4230181253468363012}
   - component: {fileID: 1610337728219391801}
-  m_Layer: 0
+  m_Layer: 2
   m_Name: EfekDebu
   m_TagString: Untagged
   m_Icon: {fileID: 0}

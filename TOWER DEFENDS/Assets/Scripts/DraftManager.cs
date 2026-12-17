@@ -13,7 +13,7 @@ public class DraftManager : MonoBehaviour
     public Button rerollButton;
 
     [Header("Drafting Settings")]
-    public List<CardData> allAvailableCards; // Masukkan 5 CardData-mu dari folder project ke sini
+    public List<CardData> allAvailableCards;
     public int rerollCost = 50;
 
     private int rerollCount = 1;
@@ -24,81 +24,109 @@ public class DraftManager : MonoBehaviour
         draftPanel.SetActive(false);
     }
 
-    private void Update()
-{
-    // Tekan tombol T di keyboard untuk memunculkan Draft UI kapan saja! (Khusus Testing)
-    if (Input.GetKeyDown(KeyCode.T))
-    {
-        StartDraftPhase();
-    }
-}
-
-    // Dipanggil oleh sistem Wave saat Wave % 5 == 0 dan musuh habis
+    // Dipanggil oleh sistem Wave setiap 3 round sekali saat musuh habis
     public void StartDraftPhase()
     {
-        Time.timeScale = 0f; // Jeda waktu permainan
+        if (BuildManager.main != null && BuildManager.main.IsBuilding())
+        {
+            BuildManager.main.CancelBuilding();
+        }
+
+        Time.timeScale = 0f;
         draftPanel.SetActive(true);
+        AudioManager.main?.PlayDraftOpen();
+
         rerollCount = 1;
         UpdateRerollUI();
         RollCards();
+
+        // Munculkan banner tutorial penjelasan kartu buff saat Draft pertama kali terbuka
+        TutorialSpotlightManager.main?.NotifyFirstDraftOpened(cardContainer as RectTransform);
     }
 
     public void RollCards()
     {
-        // 1. Bersihkan sisa kartu sebelumnya dari layar
         foreach (Transform child in cardContainer)
         {
             Destroy(child.gameObject);
         }
 
-        // 2. Buat Copy dari daftar kartu untuk diacak agar tidak ada duplikat
         List<CardData> cardPool = new List<CardData>(allAvailableCards);
-        
-        // 3. Ambil 3 kartu secara acak (RNG)
+
+        // Ambil 3 kartu acak berbobot (Common 70, Rare 25, VeryRare 8) tanpa duplikat
         for (int i = 0; i < 3; i++)
         {
-            if (cardPool.Count == 0) break; // Jaga-jaga jika kartu kurang dari 3
+            if (cardPool.Count == 0) break;
 
-            int randomIndex = Random.Range(0, cardPool.Count);
-            CardData selectedCard = cardPool[randomIndex];
-            
-            // 4. Hapus dari pool sementara agar tidak terambil 2x (Anti Duplikat)
-            cardPool.RemoveAt(randomIndex);
+            CardData selectedCard = PickWeightedCard(cardPool);
+            if (selectedCard == null) break;
 
-            // 5. Spawn Prefab UI Kartu dan berikan datanya
+            cardPool.Remove(selectedCard);
+
             GameObject newCard = Instantiate(draftCardPrefab, cardContainer);
             newCard.GetComponent<UICardDisplay>().SetupCard(selectedCard);
         }
     }
 
+    private CardData PickWeightedCard(List<CardData> pool)
+    {
+        float totalWeight = 0f;
+        foreach (CardData card in pool)
+        {
+            totalWeight += (card != null) ? card.GetDropWeight() : 0f;
+        }
+
+        if (totalWeight <= 0f) return pool[Random.Range(0, pool.Count)];
+
+        float roll = Random.Range(0f, totalWeight);
+        float cumulative = 0f;
+
+        foreach (CardData card in pool)
+        {
+            cumulative += (card != null) ? card.GetDropWeight() : 0f;
+            if (roll <= cumulative)
+            {
+                return card;
+            }
+        }
+
+        return pool[pool.Count - 1];
+    }
+
     public void OnRerollClicked()
     {
-        // Cek syarat mutlak: Punya jatah reroll & uang cukup
         if (rerollCount > 0 && GameManager.main.gold >= rerollCost)
         {
-            GameManager.main.AddGold(-rerollCost); // Kurangi koin (Sesuaikan dengan script GameManager-mu)
-            rerollCount = 0; // Kunci tombol
+            GameManager.main.AddGold(-rerollCost);
+            AudioManager.main?.PlayCardShuffle();
+            rerollCount = 0;
             UpdateRerollUI();
-            RollCards(); // Acak 3 kartu baru
+            RollCards();
+        }
+        else
+        {
+            AudioManager.main?.PlayInvalidAction();
         }
     }
 
     private void UpdateRerollUI()
     {
-        // Matikan tombol jika jatah habis atau uang tidak cukup
         bool canReroll = (rerollCount > 0 && GameManager.main.gold >= rerollCost);
         rerollButton.interactable = canReroll;
     }
 
     public void OnCardChosen(CardData chosenCard)
     {
-        // Terapkan buff ke Global Modifier
+        AudioManager.main?.PlayCardFlip();
+
         BuffManager.main.ApplyBuff(chosenCard);
 
-        // Tutup UI dan jalankan waktu kembali
+        // Selesaikan tutorial setelah pemain memilih kartu buff pertamanya
+        TutorialSpotlightManager.main?.NotifyFirstDraftPicked();
+
         draftPanel.SetActive(false);
         Time.timeScale = 1f;
 
-        // BISA TAMBAHKAN: Perintah untuk memulai wave berikutnya di sini
+        EnemySpawner.main.LanjutSetelahDraft();
     }
 }

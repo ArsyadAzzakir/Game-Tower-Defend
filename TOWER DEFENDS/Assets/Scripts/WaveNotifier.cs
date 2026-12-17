@@ -11,8 +11,8 @@ public class WaveNotifier : MonoBehaviour
     public TextMeshProUGUI waveText;  
     
     [Header("Pengaturan Animasi")]
-    public float tampilBerapaDetik = 2.5f; // Lama diam di layar
-    public float kecepatanSlide = 2f;      // Kecepatan meluncur
+    public float tampilBerapaDetik = 2.5f; 
+    public float kecepatanSlide = 2f;      
 
     private RectTransform bannerRect;
     private CanvasGroup canvasGroup;
@@ -25,23 +25,19 @@ public class WaveNotifier : MonoBehaviour
         
         bannerRect = bannerObject.GetComponent<RectTransform>();
         
-        // JURUS 1: Otomatis tambahkan efek transparan biar aman
         canvasGroup = bannerObject.GetComponent<CanvasGroup>();
         if (canvasGroup == null) canvasGroup = bannerObject.AddComponent<CanvasGroup>();
 
-        // Simpan posisi yang udah kamu atur rapi di Unity
         posisiTengah = bannerRect.anchoredPosition;
-        
-        // JURUS 2: Paksa tarik pita ke atas sejauh 800 pixel dari posisinya!
         posisiAtas = new Vector2(posisiTengah.x, posisiTengah.y + 800f);
         
-        // Sembunyikan di awal
         bannerRect.anchoredPosition = posisiAtas;
         canvasGroup.alpha = 0f; 
         bannerObject.SetActive(false); 
     }
 
-    public void TampilkanNotif(int angkaWave)
+    // Parameter isEliteWave tetap dibiarkan agar EnemySpawner tidak error, tapi efek teksnya dihapus
+    public void TampilkanNotif(int angkaWave, bool isEliteWave = false)
     {
         StopAllCoroutines(); 
         StartCoroutine(MainkanAnimasi(angkaWave));
@@ -51,12 +47,10 @@ public class WaveNotifier : MonoBehaviour
     {
         waveText.text = "WAVE " + angkaWave;
         
-        // Reset ke atas dan transparan
         bannerRect.anchoredPosition = posisiAtas;
         canvasGroup.alpha = 0f;
         bannerObject.SetActive(true);
 
-        // --- 1. MELUNCUR TURUN (Sambil memudar jelas) ---
         float progress = 0;
         while (progress < 1)
         {
@@ -64,19 +58,16 @@ public class WaveNotifier : MonoBehaviour
             float kurva = Mathf.SmoothStep(0, 1, progress);
             
             bannerRect.anchoredPosition = Vector2.Lerp(posisiAtas, posisiTengah, kurva);
-            canvasGroup.alpha = kurva; // Transparan -> Jelas
+            canvasGroup.alpha = kurva; 
             
             yield return null; 
         }
         
-        // Pastikan pas di tempat
         bannerRect.anchoredPosition = posisiTengah;
         canvasGroup.alpha = 1f;
 
-        // --- 2. DIAM (Berhenti untuk dibaca) ---
         yield return new WaitForSeconds(tampilBerapaDetik);
 
-        // --- 3. MELUNCUR NAIK (Sambil memudar hilang) ---
         progress = 0;
         while (progress < 1)
         {
@@ -84,12 +75,11 @@ public class WaveNotifier : MonoBehaviour
             float kurva = Mathf.SmoothStep(0, 1, progress);
             
             bannerRect.anchoredPosition = Vector2.Lerp(posisiTengah, posisiAtas, kurva);
-            canvasGroup.alpha = 1f - kurva; // Jelas -> Transparan
+            canvasGroup.alpha = 1f - kurva; 
             
             yield return null;
         }
 
-        // --- MATIKAN TOTAL ---
         bannerRect.anchoredPosition = posisiAtas;
         canvasGroup.alpha = 0f;
         bannerObject.SetActive(false);

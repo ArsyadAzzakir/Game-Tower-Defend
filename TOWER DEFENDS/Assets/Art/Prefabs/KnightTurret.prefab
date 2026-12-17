@@ -12,8 +12,8 @@ GameObject:
   - component: {fileID: 1556541013677105005}
   - component: {fileID: 748122506999216371}
   - component: {fileID: 8713635879498341476}
-  - component: {fileID: 5688868292381058558}
   - component: {fileID: 8982193622573813642}
+  - component: {fileID: 4920308798313892367}
   m_Layer: 9
   m_Name: KnightTurret
   m_TagString: Untagged
@@ -129,27 +129,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: df5e1edefb37bfe44bb18c16525c1903, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KnightHealth
-  maxHealth: 1000
-  smokeEffectPrefab: {fileID: 7354484391603583634, guid: 2aba3c0264e0d2f47803c98b23100327, type: 3}
---- !u!114 &5688868292381058558
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5653665926172867258}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: adcb55d7464cf6840b7b84863f248671, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::KnightAttack
-  damagePerHit: 125
-  attackCooldown: 1.5
-  attackRange: 1
-  delayBetweenHits: 0.5
+  baseMaxHealth: 4000
+  armorDamageReduction: 0.3
+  waveClearHealPercent: 0.2
+  passiveRegenPercentPerSec: 0
+  regenOnlyDuringWave: 1
+  lastStandThreshold: 0.3
+  lastStandShieldPercent: 0.3
   enemyLayer:
     serializedVersion: 2
     m_Bits: 64
+  deflectRadius: 1.5
+  smokeEffectPrefab: {fileID: 7354484391603583634, guid: 2aba3c0264e0d2f47803c98b23100327, type: 3}
 --- !u!61 &8982193622573813642
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -196,3 +187,19 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 0.85, y: 1.05}
   m_EdgeRadius: 0
+--- !u!114 &4920308798313892367
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5653665926172867258}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48d311b7cb9ab754b8a18520562f7232, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KnightAutoCombat
+  damagePerHit: 225
+  attackCooldown: 1.5
+  attackRange: 0.6
+  delayBetweenHits: 0.3

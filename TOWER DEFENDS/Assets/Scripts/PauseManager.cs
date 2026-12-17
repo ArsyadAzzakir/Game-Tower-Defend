@@ -1,61 +1,199 @@
 using UnityEngine;
-using UnityEngine.SceneManagement; // Wajib untuk fitur pindah Scene (Keluar Menu)
+using UnityEngine.SceneManagement;
 
 public class PauseManager : MonoBehaviour
 {
-    [Header("Referensi UI")]
-    public GameObject pausePanel;
+    public static PauseManager main;
 
-    // Variabel pengingat apakah game sedang jeda atau tidak
-    public static bool isPaused = false; 
+    [Header("Panel Menu Bergaya Diagonal")]
+    public StylishOverlayMenu pauseMenu;
+    public StylishOverlayMenu optionsMenu;
+    public StylishOverlayMenu highScoreMenu;
+    public StylishOverlayMenu guideMenu;
+
+    [Header("Pengaman Panel Lain (Opsional)")]
+    public GameObject draftPanel;
+    public GameObject gameOverPanel;
+
+    [Header("Pengaturan Scene")]
+    public string mainMenuSceneName = "MainMenu";
+
+    private bool isPaused = false;
+    private bool isClosing = false;
+
+    public bool IsPaused => isPaused;
+
+    private void Awake()
+    {
+        main = this;
+    }
 
     private void Start()
     {
-        // Pastikan game berjalan normal saat baru dimulai
-        pausePanel.SetActive(false);
-        Time.timeScale = 1f; 
+        Time.timeScale = 1f;
         isPaused = false;
+        isClosing = false;
+
+        if (pauseMenu != null) pauseMenu.gameObject.SetActive(false);
+        if (optionsMenu != null) optionsMenu.gameObject.SetActive(false);
+        if (highScoreMenu != null) highScoreMenu.gameObject.SetActive(false);
+        if (guideMenu != null) guideMenu.gameObject.SetActive(false);
     }
 
     private void Update()
     {
-        // Tekan tombol ESC di keyboard untuk Buka/Tutup menu
+        if (TutorialSpotlightManager.main != null && TutorialSpotlightManager.main.IsOverlayVisible)
+    return;
         if (Input.GetKeyDown(KeyCode.Escape))
         {
-            if (isPaused)
-            {
-                ResumeGame();
-            }
-            else
-            {
-                PauseGame();
-            }
+            HandleEscapeKey();
         }
     }
 
-    // Fungsi ini bisa dipanggil oleh tombol Resume atau tombol ESC
-    public void ResumeGame()
+    private void HandleEscapeKey()
     {
-        pausePanel.SetActive(false);
-        Time.timeScale = 1f; // Waktu kembali berjalan normal (1x kecepatan)
-        isPaused = false;
+        if (isClosing) return;
+
+        if (draftPanel != null && draftPanel.activeInHierarchy) return;
+        if (gameOverPanel != null && gameOverPanel.activeInHierarchy) return;
+
+        if (optionsMenu != null && optionsMenu.IsOpen)
+        {
+            BackToPauseFrom(optionsMenu);
+            return;
+        }
+
+        if (highScoreMenu != null && highScoreMenu.IsOpen)
+        {
+            BackToPauseFrom(highScoreMenu);
+            return;
+        }
+
+        if (guideMenu != null && guideMenu.IsOpen)
+        {
+            BackToPauseFrom(guideMenu);
+            return;
+        }
+
+        if (isPaused)
+        {
+            ResumeGame();
+        }
+        else
+        {
+            PauseGame();
+        }
     }
 
     public void PauseGame()
     {
-        pausePanel.SetActive(true);
-        Time.timeScale = 0f; // Sihir menghentikan waktu! (0x kecepatan)
+        if (isPaused || isClosing) return;
+
+        if (BuildManager.main != null && BuildManager.main.IsBuilding())
+        {
+            BuildManager.main.CancelBuilding();
+        }
+
         isPaused = true;
+        Time.timeScale = 0f;
+
+        if (pauseMenu != null)
+        {
+            pauseMenu.Open();
+        }
     }
 
-    // Fungsi ini untuk tombol Quit
-    public void QuitToMenu()
+    public void ResumeGame()
     {
-        // Wajib mengembalikan waktu ke normal sebelum pindah layar
-        Time.timeScale = 1f; 
+        if (!isPaused || isClosing) return;
+
+        isClosing = true;
+
+        if (pauseMenu != null && pauseMenu.gameObject.activeInHierarchy)
+        {
+            pauseMenu.Close(() =>
+            {
+                Time.timeScale = 1f;
+                isPaused = false;
+                isClosing = false;
+            });
+        }
+        else
+        {
+            Time.timeScale = 1f;
+            isPaused = false;
+            isClosing = false;
+        }
+    }
+
+    public void OpenOptions()
+    {
+        if (optionsMenu == null) return;
+        if (pauseMenu != null) pauseMenu.SwitchTo(optionsMenu);
+        else optionsMenu.Open();
+    }
+
+    public void OpenHighScore()
+    {
+        if (highScoreMenu == null) return;
+        if (pauseMenu != null) pauseMenu.SwitchTo(highScoreMenu);
+        else highScoreMenu.Open();
+    }
+
+    public void OpenGuide()
+    {
+        if (guideMenu == null) return;
+        if (pauseMenu != null) pauseMenu.SwitchTo(guideMenu);
+        else guideMenu.Open();
+    }
+
+    public void BackToPauseMenu()
+    {
+        if (optionsMenu != null && optionsMenu.IsOpen)
+        {
+            BackToPauseFrom(optionsMenu);
+        }
+        else if (highScoreMenu != null && highScoreMenu.IsOpen)
+        {
+            BackToPauseFrom(highScoreMenu);
+        }
+        else if (guideMenu != null && guideMenu.IsOpen)
+        {
+            BackToPauseFrom(guideMenu);
+        }
+    }
+
+    private void BackToPauseFrom(StylishOverlayMenu activeSubMenu)
+    {
+        if (activeSubMenu != null && pauseMenu != null)
+        {
+            activeSubMenu.SwitchTo(pauseMenu);
+        }
+    }
+
+    public void RestartGame()
+    {
+        Time.timeScale = 1f;
         isPaused = false;
-        
-        // Memuat layar Main Menu (nanti kita buat namanya persis seperti ini)
-        SceneManager.LoadScene("MainMenu"); 
+        isClosing = false;
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
+    public void GoToMainMenu()
+    {
+        Time.timeScale = 1f;
+        isPaused = false;
+        isClosing = false;
+        SceneManager.LoadScene(mainMenuSceneName);
+    }
+
+    public void QuitGame()
+    {
+        Time.timeScale = 1f;
+        Application.Quit();
+
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#endif
     }
 }

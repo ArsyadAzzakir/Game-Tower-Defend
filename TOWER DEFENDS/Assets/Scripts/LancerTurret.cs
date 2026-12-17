@@ -2,14 +2,26 @@ using UnityEngine;
 
 public class LancerTurret : MonoBehaviour
 {
-    public float attackRange = 1f; // Sesuaikan dengan ukuran 1 kotak grid kamu
-    public int damage = 300;
-    public float attackCooldown = 1.5f; // Lebih lambat dari Monk untuk balancing
+    public float attackRange = 1f;
+    public int baseDamage = 300;
+    public float baseAttackCooldown = 1.5f;
     private float attackTimer;
 
-    public LayerMask enemyMask; // Set ke layer tempat musuh berada
+    public LayerMask enemyMask;
     private Animator anim;
     private SpriteRenderer sr;
+
+    // Bonus dari SpecialTile
+    private float tileDamageMult = 1f;
+    private float tileCooldownMult = 1f;
+    private float tileExtraRange = 0f;
+
+    public void ApplyTileBonus(float dmgMult, float cdMult, float extraRange)
+    {
+        tileDamageMult = dmgMult;
+        tileCooldownMult = cdMult;
+        tileExtraRange = extraRange;
+    }
 
     void Start()
     {
@@ -21,7 +33,8 @@ public class LancerTurret : MonoBehaviour
     {
         if (attackTimer > 0)
         {
-            attackTimer -= Time.deltaTime;
+            float slowMult = TryGetComponent(out BossSlowEffect slow) ? slow.SpeedMultiplier : 1f;
+attackTimer -= Time.deltaTime * slowMult;
             return;
         }
 
@@ -30,27 +43,27 @@ public class LancerTurret : MonoBehaviour
 
     void CheckAndAttack()
     {
-        // Mengecek 4 arah persis (Pola +)
         Vector2[] directions = { Vector2.up, Vector2.down, Vector2.right, Vector2.left };
+        float effectiveRange = attackRange + tileExtraRange;
 
         foreach (Vector2 dir in directions)
         {
-            // Menembakkan sensor sejauh 1 kotak grid
-            RaycastHit2D hit = Physics2D.Raycast(transform.position, dir, attackRange, enemyMask);
+            RaycastHit2D hit = Physics2D.Raycast(transform.position, dir, effectiveRange, enemyMask);
 
             if (hit.collider != null)
             {
-                // Musuh terdeteksi di arah ini!
                 ExecuteAttack(hit.collider.gameObject, dir);
-                attackTimer = attackCooldown;
-                break; // Hentikan loop agar Lancer hanya menusuk 1 arah dalam 1 waktu
+
+                float speedMult = BuffManager.main != null ? BuffManager.main.lancerAttackSpeedMultiplier : 1f;
+                attackTimer = (baseAttackCooldown / speedMult) * tileCooldownMult;
+
+                break;
             }
         }
     }
 
     void ExecuteAttack(GameObject enemy, Vector2 direction)
     {
-        // 1. Atur arah hadap dan picu animasi tusukan
         if (direction == Vector2.up)
         {
             anim.SetTrigger("AttackUp");
@@ -66,11 +79,25 @@ public class LancerTurret : MonoBehaviour
         }
         else if (direction == Vector2.left)
         {
-            sr.flipX = true; // Membalik sprite serangan kanan untuk dipakai di kiri
+            sr.flipX = true;
             anim.SetTrigger("AttackSide");
         }
 
-        // 2. Panggil script EnemyHealth untuk mengurangi HP target
-        enemy.GetComponent<EnemyHealth>().TakeDamage(damage); 
+        EnemyHealth eh = enemy.GetComponent<EnemyHealth>();
+        if (eh != null)
+        {
+            float damageMult = BuffManager.main != null ? BuffManager.main.lancerDamageMultiplier : 1f;
+            int currentDamage = Mathf.RoundToInt(baseDamage * damageMult * tileDamageMult);
+
+            eh.TakeDamage(currentDamage);
+            AudioManager.main?.PlayLancerSpear();
+
+            float bleedDuration = BuffManager.main != null ? BuffManager.main.lancerBleedDuration : 0f;
+            if (bleedDuration > 0f)
+            {
+                int bleedDamage = Mathf.Max(1, Mathf.RoundToInt(currentDamage * 0.1f));
+                eh.ApplyBleed(bleedDuration, bleedDamage);
+            }
+        }
     }
 }

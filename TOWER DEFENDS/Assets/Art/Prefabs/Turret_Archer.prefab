@@ -133,7 +133,7 @@ MonoBehaviour:
   arrowPrefab: {fileID: 4854291235630746630, guid: 4b1149ee327c02e4c9e14c72eded31d7, type: 3}
   firePoint: {fileID: 720223619358694762}
   animator: {fileID: 7822520290840560109}
-  targetingRange: 2
+  targetingRange: 3
   fireRate: 1
   sumberSuara: {fileID: 8593325284714001563}
   suaraSwish: {fileID: 8300000, guid: 7031ef0dfd1c773438209ccd4dd14d8c, type: 3}

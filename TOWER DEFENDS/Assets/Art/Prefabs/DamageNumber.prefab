@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 2529391561653842582}
   - component: {fileID: 3137620268613634254}
   - component: {fileID: -5187367378105975010}
-  m_Layer: 0
+  m_Layer: 2
   m_Name: DamageNumber
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -109,7 +109,7 @@ MonoBehaviour:
       m_Calls: []
   m_text: Sample text
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: e82c006790292e2428dd9288973ff75b, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 767dccfdefacf3547b538c7fdde1d473, type: 2}
   m_sharedMaterial: {fileID: -8070357015241323130, guid: e82c006790292e2428dd9288973ff75b, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
@@ -179,7 +179,7 @@ MonoBehaviour:
   _SortingLayer: 0
   _SortingLayerID: 0
   _SortingOrder: 0
-  m_hasFontAssetChanged: 0
+  m_hasFontAssetChanged: 1
   m_renderer: {fileID: 2529391561653842582}
   m_maskType: 0
 --- !u!114 &-5187367378105975010
